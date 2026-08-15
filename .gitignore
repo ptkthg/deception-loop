@@ -1,0 +1,50 @@
+# ----- Ambientes virtuais -----
+venv/
+.venv/
+env/
+
+# ----- Python -----
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+dist/
+
+# ----- Testes e cache -----
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ----- Segredos -----
+# O config.toml E versionado (e configuracao, nao segredo); o secrets.toml nao.
+.streamlit/secrets.toml
+.env
+*.key
+*.pem
+
+# ----- Midia gerada -----
+# Videos sao pesados e reprodutiveis via `python record_web_demo.py`.
+# Os PNGs das cenas continuam versionados para uso no README.
+media/*.mp4
+media/*.webm
+
+# ----- Artefatos gerados em tempo de execucao -----
+# As regras sao saida da ferramenta, nao codigo-fonte.
+rules/*
+!rules/.gitkeep
+
+# A isca de demonstracao e versionada (os testes dependem dela);
+# tudo o que a simulacao cria dentro da armadilha, nao.
+honeypot/*
+!honeypot/.gitkeep
+!honeypot/senhas_confidenciais.txt
+
+# ----- Ferramentas locais -----
+# Contem caminhos absolutos da maquina do desenvolvedor.
+.claude/settings.local.json
+
+# ----- Sistema operacional -----
+.DS_Store
+Thumbs.db
+desktop.ini

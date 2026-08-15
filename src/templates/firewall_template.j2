@@ -1,0 +1,49 @@
+{#
+    Template de comandos de bloqueio de IP.
+    Variaveis esperadas:
+      platform  -> windows | linux_iptables | linux_nft
+      rule_name -> nome/identificador da regra
+      reason    -> motivo do bloqueio
+      date      -> timestamp de geracao
+      ips       -> lista de enderecos IP a bloquear
+      sha256    -> (opcional) hash do arquivo que originou o IoC
+#}
+{%- if platform != 'windows' -%}
+#!/usr/bin/env bash
+set -euo pipefail
+{% endif -%}
+# ============================================================
+# Deception Loop - Regras de bloqueio geradas automaticamente
+# Regra......: {{ rule_name }}
+# Motivo.....: {{ reason | default('IoC detectado em isca (bait)') }}
+# Gerado em..: {{ date }}
+# Plataforma.: {{ platform | default('linux_iptables') }}
+{%- if sha256 %}
+# IoC SHA256.: {{ sha256 }}
+{%- endif %}
+#
+# REVISE ANTES DE EXECUTAR. Requer privilegios administrativos.
+# ============================================================
+
+{% if platform == 'windows' -%}
+{% for ip in ips %}
+netsh advfirewall firewall add rule name="{{ rule_name }}_in_{{ loop.index }}" dir=in action=block remoteip={{ ip }}
+netsh advfirewall firewall add rule name="{{ rule_name }}_out_{{ loop.index }}" dir=out action=block remoteip={{ ip }}
+{% endfor %}
+{%- elif platform == 'linux_nft' -%}
+nft list table inet deception_loop >/dev/null 2>&1 || nft add table inet deception_loop
+nft list chain inet deception_loop input >/dev/null 2>&1 || \
+  nft add chain inet deception_loop input '{ type filter hook input priority 0 ; policy accept ; }'
+{% for ip in ips %}
+nft add rule inet deception_loop input ip saddr {{ ip }} drop comment "{{ rule_name }}"
+{% endfor %}
+{%- else -%}
+{% for ip in ips %}
+iptables -C INPUT -s {{ ip }} -j DROP 2>/dev/null || \
+  iptables -A INPUT -s {{ ip }} -j DROP -m comment --comment "{{ rule_name }}"
+iptables -C OUTPUT -d {{ ip }} -j DROP 2>/dev/null || \
+  iptables -A OUTPUT -d {{ ip }} -j DROP -m comment --comment "{{ rule_name }}"
+{% endfor %}
+{%- endif %}
+
+# Total de IPs bloqueados: {{ ips | length }}

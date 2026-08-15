@@ -1,0 +1,18 @@
+﻿# ARQUIVO ISCA (HONEYFILE) - DECEPTION LOOP
+# Este arquivo nao contem credenciais reais. Qualquer acesso, copia ou
+# modificacao e considerado atividade nao autorizada e gera um IoC.
+
+[producao]
+usuario = adm_financeiro
+senha   = Tr0v40_D3_M3l#2026
+host    = 10.20.30.40:5432
+banco   = folha_pagamento
+
+[backup_s3]
+access_key = AKIA0000EXEMPLO0000
+secret_key = 0000000000exemplo0000000000exemplo000000
+bucket     = backup-folha-confidencial
+
+[vpn]
+usuario = suporte.ti
+senha   = VpN_Sup0rt3_2026!

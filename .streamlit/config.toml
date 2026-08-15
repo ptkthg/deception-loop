@@ -1,0 +1,25 @@
+# Configuracao do painel web do Deception Loop.
+
+[server]
+# headless = false faz o Streamlit abrir o navegador padrao automaticamente.
+headless = false
+
+# 127.0.0.1 restringe o painel a esta maquina. O padrao do Streamlit e escutar
+# em 0.0.0.0, o que publicaria para toda a rede local um painel que expoe
+# detalhes de deteccao e o conteudo das regras geradas.
+# Para acesso remoto deliberado:
+#   streamlit run app.py --server.address 0.0.0.0
+# e proteja o acesso (VPN ou proxy reverso com autenticacao).
+address = "127.0.0.1"
+port = 8501
+
+[browser]
+gatherUsageStats = false
+# Nao fixe serverAddress/serverPort aqui: eles sobrescrevem a URL que o
+# Streamlit anuncia e abre no navegador. Se voce trocar a porta pela linha de
+# comando, o navegador abriria no endereco errado. O Streamlit ja deriva a URL
+# de server.address e server.port automaticamente.
+
+[theme]
+base = "dark"
+primaryColor = "#2563eb"

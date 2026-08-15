@@ -1,0 +1,37 @@
+{%- for module in imports | default([]) -%}
+import "{{ module }}"
+{% endfor %}
+{%- if imports %}
+{% endif -%}
+rule {{ rule_name }}
+{
+    meta:
+        description = "{{ description }}"
+        author      = "{{ author | default('Deception Loop') }}"
+        date        = "{{ date }}"
+        severity    = "{{ severity | default('medium') }}"
+        source      = "{{ source | default('deception-loop-bait') }}"
+{%- if file_name %}
+        file_name   = "{{ file_name }}"
+{%- endif %}
+{%- if sha256 %}
+        sha256      = "{{ sha256 }}"
+{%- endif %}
+{%- if file_size is not none %}
+        file_size   = {{ file_size }}
+{%- endif %}
+{%- if source_ip %}
+        source_ip   = "{{ source_ip }}"
+{%- endif %}
+{%- if reference %}
+        reference   = "{{ reference }}"
+{%- endif %}
+{% if strings %}
+    strings:
+{%- for s in strings %}
+        ${{ s.id }} = {% if s.type == 'hex' %}{ {{ s.value }} }{% elif s.type == 'regex' %}/{{ s.value }}/{% else %}"{{ s.value }}"{% endif %}{% if s.modifiers %} {{ s.modifiers | join(' ') }}{% endif %}
+{%- endfor %}
+{% endif %}
+    condition:
+        {{ condition | default('any of them') }}
+}
