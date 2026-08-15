@@ -1,7 +1,10 @@
+# Dependencias de execucao.
+# Este e o arquivo que o Streamlit Community Cloud instala no build, entao
+# ele contem apenas o necessario para a ferramenta rodar.
+# Para desenvolver e testar, use tambem o requirements-dev.txt.
+
 watchdog
 jinja2
 yara-python
 rich
-pytest
 streamlit
-playwright

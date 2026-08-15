@@ -840,15 +840,69 @@ class TestInicializador:
 
         assert run_app.dependencias_faltando(tmp_path / "nao_existe.exe") is None
 
-    def test_config_nao_esta_headless(self) -> None:
-        """headless = true impede o Streamlit de abrir o navegador."""
+    def _config_ativo(self) -> list[str]:
         config = PROJECT_ROOT / ".streamlit" / "config.toml"
         assert config.is_file()
-        texto = config.read_text(encoding="utf-8")
-        assert "headless = false" in texto
-        # Fixar browser.serverPort faria o navegador abrir na porta errada
-        # quando a porta fosse trocada pela linha de comando.
-        linhas_ativas = [
-            ln.strip() for ln in texto.splitlines() if not ln.strip().startswith("#")
+        return [
+            ln.strip()
+            for ln in config.read_text(encoding="utf-8").splitlines()
+            if ln.strip() and not ln.strip().startswith("#")
         ]
-        assert not any(ln.startswith("serverPort") for ln in linhas_ativas)
+
+    def test_config_nao_amarra_endereco_nem_porta(self) -> None:
+        """O config.toml tambem e lido pelo Streamlit Community Cloud.
+
+        Fixar server.address la deixaria o app inacessivel pelo proxy da
+        plataforma, e server.port conflitaria com a porta atribuida.
+        """
+        ativas = self._config_ativo()
+        for proibida in ("address", "port", "serverAddress", "serverPort"):
+            assert not any(ln.startswith(proibida) for ln in ativas), (
+                f"'{proibida}' fixado no config.toml quebra o deploy na nuvem"
+            )
+
+    def test_config_e_headless_para_servidor(self) -> None:
+        """Em ambiente sem display nao ha navegador para abrir."""
+        assert "headless = true" in self._config_ativo()
+
+    def test_run_app_restringe_a_rede_localmente(self) -> None:
+        """A protecao de rede saiu do config e passou para o lancador.
+
+        Sem isso, tirar o endereco do config.toml teria exposto o painel na
+        rede local em toda execucao.
+        """
+        import run_app
+
+        padroes = run_app._padroes_locais([])
+        assert "--server.address" in padroes
+        assert "127.0.0.1" in padroes
+        assert "--server.headless" in padroes
+        assert "false" in padroes
+
+    @pytest.mark.parametrize(
+        "extras,ausente",
+        [(["--server.address", "0.0.0.0"], "--server.address"),
+         (["--server.headless", "true"], "--server.headless")],
+    )
+    def test_run_app_respeita_flags_do_chamador(
+        self, extras: list[str], ausente: str
+    ) -> None:
+        """Quem passa a flag na mao manda; o padrao nao pode duplicar."""
+        import run_app
+
+        assert ausente not in run_app._padroes_locais(extras)
+
+    def test_requirements_de_execucao_sem_ferramenta_de_teste(self) -> None:
+        """O Cloud instala so o requirements.txt: pytest e playwright ali
+        apenas tornariam o build mais lento."""
+        req = (PROJECT_ROOT / "requirements.txt").read_text(encoding="utf-8")
+        pacotes = [
+            ln.strip() for ln in req.splitlines()
+            if ln.strip() and not ln.strip().startswith("#")
+        ]
+        assert "streamlit" in pacotes and "yara-python" in pacotes
+        assert "pytest" not in pacotes
+        assert "playwright" not in pacotes
+
+        dev = (PROJECT_ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+        assert "pytest" in dev and "playwright" in dev

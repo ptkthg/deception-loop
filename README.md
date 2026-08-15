@@ -187,8 +187,18 @@ source venv/bin/activate
 
 ```bash
 pip install --upgrade pip
+
+# Apenas para usar a ferramenta:
 pip install -r requirements.txt
+
+# Para desenvolver, testar e gravar as demonstrações:
+pip install -r requirements-dev.txt
+playwright install chromium      # só se for usar record_web_demo.py
 ```
+
+As dependências ficam separadas porque o Streamlit Community Cloud instala apenas o
+`requirements.txt` — carregar `pytest` e `playwright` ali só tornaria o build mais lento,
+sem servir para nada em produção.
 
 **Verifique a instalação:**
 
@@ -200,14 +210,15 @@ python run_app.py         # painel web em http://localhost:8501
 
 ### Dependências
 
-| Pacote | Papel |
-|---|---|
-| `watchdog` | Observação do sistema de arquivos (`ReadDirectoryChangesW` no Windows, `inotify` no Linux) |
-| `jinja2` | Motor de templates das regras |
-| `yara-python` | Validação por compilação e casamento das regras geradas |
-| `rich` | Interface de terminal (painéis, tabelas, atualização ao vivo) |
-| `streamlit` | Painel web para público não técnico |
-| `pytest` | Suíte de testes |
+| Pacote | Arquivo | Papel |
+|---|---|---|
+| `watchdog` | runtime | Observação do sistema de arquivos (`ReadDirectoryChangesW` no Windows, `inotify` no Linux) |
+| `jinja2` | runtime | Motor de templates das regras |
+| `yara-python` | runtime | Validação por compilação e casamento das regras geradas |
+| `rich` | runtime | Interface de terminal (painéis, tabelas, atualização ao vivo) |
+| `streamlit` | runtime | Painel web para público não técnico |
+| `pytest` | dev | Suíte de testes |
+| `playwright` | dev | Automação de navegador para gravar as demonstrações |
 
 ---
 

@@ -109,6 +109,26 @@ def _erro_sem_interpretador(diagnostico: dict[str, list[str]]) -> int:
     return 1
 
 
+def _padroes_locais(extras: list[str]) -> list[str]:
+    """Flags que so fazem sentido rodando na sua maquina.
+
+    Ficam aqui, e nao no ``.streamlit/config.toml``, porque aquele arquivo
+    tambem e lido pelo Streamlit Community Cloud — onde amarrar o servidor a
+    127.0.0.1 deixaria o app inacessivel pelo proxy da plataforma.
+
+    Qualquer flag que o chamador ja tenha passado e respeitada.
+    """
+    padroes: list[str] = []
+    if not any(a.startswith("--server.address") for a in extras):
+        # Restringe o painel a esta maquina: ele expoe detalhes de deteccao
+        # e o conteudo das regras geradas.
+        padroes += ["--server.address", "127.0.0.1"]
+    if not any(a.startswith("--server.headless") for a in extras):
+        # Local tem navegador para abrir; servidor nao.
+        padroes += ["--server.headless", "false"]
+    return padroes
+
+
 def _porta_escolhida(extras: list[str], padrao: str = "8501") -> str:
     """Le a porta de um ``--server.port`` passado na linha de comando.
 
@@ -133,7 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     if interpretador is None:
         return _erro_sem_interpretador(diagnostico)
 
-    comando = [str(interpretador), "-m", "streamlit", "run", str(APP), *extras]
+    comando = [
+        str(interpretador), "-m", "streamlit", "run", str(APP),
+        *_padroes_locais(extras), *extras,
+    ]
 
     print("=" * 68)
     print(" Deception Loop - painel web")

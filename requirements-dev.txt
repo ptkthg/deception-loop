@@ -1,0 +1,14 @@
+# Dependencias de desenvolvimento, testes e gravacao das demonstracoes.
+# Instale junto com as de execucao:
+#     pip install -r requirements.txt -r requirements-dev.txt
+#
+# Ficam separadas de proposito: o Streamlit Community Cloud instala apenas o
+# requirements.txt, e carregar o Playwright ali so tornaria o build mais lento
+# sem servir para nada — o navegador nem chega a ser baixado na nuvem.
+
+pytest
+
+# Automacao de navegador usada por record_web_demo.py.
+# Depois de instalar, baixe o navegador uma vez:
+#     playwright install chromium
+playwright

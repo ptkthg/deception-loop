@@ -1,24 +1,22 @@
 # Configuracao do painel web do Deception Loop.
+#
+# IMPORTANTE: este arquivo tambem e lido pelo Streamlit Community Cloud.
+# Por isso ele NAO fixa server.address nem server.port: na nuvem, a plataforma
+# precisa escolher onde o processo escuta, e amarrar ao loopback (127.0.0.1)
+# deixaria o app inacessivel pelo proxy.
+#
+# A restricao de rede em uso local nao se perdeu: quem inicia pelo
+# `python run_app.py` recebe --server.address 127.0.0.1 automaticamente.
+# Rodar `streamlit run app.py` direto escuta em 0.0.0.0, expondo o painel na
+# rede local — prefira o run_app.py, ou passe o endereco na mao.
 
 [server]
-# headless = false faz o Streamlit abrir o navegador padrao automaticamente.
-headless = false
-
-# 127.0.0.1 restringe o painel a esta maquina. O padrao do Streamlit e escutar
-# em 0.0.0.0, o que publicaria para toda a rede local um painel que expoe
-# detalhes de deteccao e o conteudo das regras geradas.
-# Para acesso remoto deliberado:
-#   streamlit run app.py --server.address 0.0.0.0
-# e proteja o acesso (VPN ou proxy reverso com autenticacao).
-address = "127.0.0.1"
-port = 8501
+# true e o correto para servidor: em ambiente sem display nao ha navegador
+# para abrir. O run_app.py passa `false` quando roda na sua maquina.
+headless = true
 
 [browser]
 gatherUsageStats = false
-# Nao fixe serverAddress/serverPort aqui: eles sobrescrevem a URL que o
-# Streamlit anuncia e abre no navegador. Se voce trocar a porta pela linha de
-# comando, o navegador abriria no endereco errado. O Streamlit ja deriva a URL
-# de server.address e server.port automaticamente.
 
 [theme]
 base = "dark"

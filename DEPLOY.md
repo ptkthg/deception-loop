@@ -10,7 +10,15 @@ Como colocar o painel do Deception Loop no ar pelo **Streamlit Community Cloud**
 |---|---|
 | Código no GitHub | O repositório precisa estar publicado (veja o final deste guia) |
 | Conta no Streamlit Cloud | [share.streamlit.io](https://share.streamlit.io) — entre com a conta do GitHub |
-| `requirements.txt` na raiz | Já existe neste projeto |
+| `requirements.txt` na raiz | Já existe, contendo **apenas** as dependências de execução |
+| `.streamlit/config.toml` | Já ajustado: não fixa `server.address` nem `server.port` |
+
+> **Por que esses dois últimos importam.** O Cloud instala o `requirements.txt` e lê o
+> `config.toml`. Se o requirements trouxesse `pytest` e `playwright`, o build ficaria bem
+> mais lento sem ganho algum. E se o config fixasse `server.address = "127.0.0.1"`, o app
+> subiria preso ao loopback do contêiner — inacessível pelo proxy da plataforma. As
+> dependências de desenvolvimento moram no `requirements-dev.txt`, e a restrição de rede
+> local é aplicada pelo `run_app.py`.
 
 ---
 
