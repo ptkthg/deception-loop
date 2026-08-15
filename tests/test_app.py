@@ -906,3 +906,35 @@ class TestInicializador:
 
         dev = (PROJECT_ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
         assert "pytest" in dev and "playwright" in dev
+
+    def test_packages_txt_so_tem_nomes_de_pacote(self) -> None:
+        """O Streamlit Cloud passa CADA linha do packages.txt ao apt-get.
+
+        Diferente do requirements.txt, aqui nao existe sintaxe de comentario:
+        uma linha iniciada por '#' vira uma tentativa de instalar um pacote
+        chamado '#', o apt sai com codigo diferente de zero e o deploy inteiro
+        falha antes de o app subir. Aconteceu de verdade.
+        """
+        import re
+
+        arquivo = PROJECT_ROOT / "packages.txt"
+        if not arquivo.is_file():
+            pytest.skip("projeto sem dependencias de sistema")
+
+        valido = re.compile(r"^[a-z0-9][a-z0-9+._-]*$")
+        for numero, linha in enumerate(
+            arquivo.read_text(encoding="utf-8").splitlines(), 1
+        ):
+            if not linha.strip():
+                continue
+            assert linha == linha.strip(), f"linha {numero}: espacos nas bordas"
+            assert valido.match(linha), (
+                f"linha {numero}: {linha!r} nao e um nome de pacote apt valido. "
+                "packages.txt nao aceita comentarios nem texto livre."
+            )
+
+        pacotes = [
+            ln for ln in arquivo.read_text(encoding="utf-8").splitlines() if ln.strip()
+        ]
+        # libssl-dev e o que faz o yara-python compilar com o modulo hash.
+        assert "libssl-dev" in pacotes

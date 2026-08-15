@@ -120,17 +120,25 @@ gh repo edit ptkthg/deception-loop --homepage "https://deception-loop.streamlit.
 ## Se der errado
 
 **O build falha no `yara-python`.** Quase sempre é a versão do Python. Volte em
-*Settings → General* e fixe 3.12 ou 3.13. Se persistir, adicione um arquivo `packages.txt`
-na raiz com as dependências de sistema:
+*Settings → General* e fixe 3.12 ou 3.13.
 
-```
-libssl-dev
-automake
-libtool
-make
-gcc
-pkg-config
-```
+**A regra YARA não compila: `invalid field name "sha256"`.** O módulo `hash` do YARA
+depende do OpenSSL. A *wheel* do Windows já o embute, mas em Linux o `pip` compila o
+`yara-python` do código-fonte — e sem o `libssl-dev` presente nesse momento, o módulo sai
+sem os campos de criptografia. O `packages.txt` na raiz resolve, instalando as dependências
+de sistema antes.
+
+> ⚠️ **`packages.txt` não aceita comentários.** O Streamlit Cloud passa **cada linha**
+> direto para o `apt-get install`. Uma linha começando com `#` vira uma tentativa de
+> instalar um pacote chamado `#`, o apt sai com código diferente de zero e **o deploy
+> inteiro falha** antes de o app subir — com dezenas de `E: Unable to locate package`
+> no log. Só nomes de pacote, um por linha. Há um teste no projeto (`pytest`) que
+> verifica isso.
+
+Mesmo sem o `libssl-dev`, a ferramenta continua funcionando: ela detecta que o build do
+YARA não expõe `hash.sha256` e passa a identificar o arquivo pelo tamanho exato mais os
+primeiros bytes em hexadecimal. A identificação segue sendo por conteúdo, apenas não
+criptográfica.
 
 **O app sobe mas fica em branco.** Confira se o *Main file path* é `app.py`.
 
