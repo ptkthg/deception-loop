@@ -2,9 +2,12 @@
 
 Trechos prontos para copiar no seu site pessoal. Escolha o formato conforme a stack.
 
-> **Substitua antes de publicar:**
-> `SUA-URL-STREAMLIT` → a URL do app depois do deploy (veja [DEPLOY.md](DEPLOY.md)).
-> O link do GitHub já está preenchido: `https://github.com/ptkthg/deception-loop`.
+> **Links já preenchidos, é só copiar:**
+> App: <https://deception-loop.streamlit.app> · Código: <https://github.com/ptkthg/deception-loop>
+>
+> ⚠️ Confirme que o app está com visibilidade **pública** no painel do Streamlit Cloud
+> (*Settings → Sharing*). Se estiver privado, o link cai numa tela de login — veja
+> [DEPLOY.md](DEPLOY.md#visibilidade-do-app).
 
 ---
 
@@ -17,7 +20,7 @@ porque a diferença aparece se alguém perguntar numa entrevista:
 |---|---|---|
 | Tempo de resposta | **19 ms** (mediana de 12 execuções; p95 = 23 ms; máx. = 37 ms) | Da escrita na isca até as duas regras gravadas em disco |
 | Ciclo de validação completo | **~1,1 s** | As 10 verificações do `main.py simulate`, incluindo compilar a regra YARA e casá-la contra o arquivo |
-| Testes | **178 passando, 1 pulado** | `pytest` na suíte completa. O pulado valida sintaxe de shell script e se auto-pula em máquinas sem `bash` |
+| Testes | **183 passando, 1 pulado** | `pytest` na suíte completa. O pulado valida sintaxe de shell script e se auto-pula em máquinas sem `bash` |
 
 Se preferir uma frase única e conservadora para o portfólio, **"resposta automática em
 menos de 1,2 segundo"** é verdadeira e cobre o ciclo inteiro com validação. Mas o número
@@ -26,7 +29,7 @@ forte é o de 19 ms — e ele se sustenta, porque o benchmark está no repositó
 Reproduza a medição a qualquer momento:
 
 ```bash
-pytest                    # 178 passando
+pytest                    # 183 passando
 python main.py simulate   # ciclo completo com as 10 verificações
 ```
 
@@ -46,9 +49,9 @@ ameaça e gera as defesas — assinatura de antivírus e bloqueio de firewall �
 
 | ⚡ Resposta | 🧪 Testes | 🛡️ Proteções |
 |---|---|---|
-| 19 ms (mediana) | 178 automatizados, 100% aprovados | YARA por hash SHA256 + Firewall |
+| 19 ms (mediana) | 183 automatizados, 100% aprovados | YARA por hash SHA256 + Firewall |
 
-[**Ver Projeto Online**](https://SUA-URL-STREAMLIT) · [**Código no GitHub**](https://github.com/ptkthg/deception-loop)
+[**Ver Projeto Online**](https://deception-loop.streamlit.app) · [**Código no GitHub**](https://github.com/ptkthg/deception-loop)
 
 ![Demonstração](https://raw.githubusercontent.com/ptkthg/deception-loop/main/media/demo_deception_loop.gif)
 ```
@@ -78,7 +81,7 @@ ameaça e gera as defesas — assinatura de antivírus e bloqueio de firewall �
 
   <dl class="metricas">
     <div><dt>⚡ Tempo de resposta</dt><dd>19 ms <small>(mediana medida)</small></dd></div>
-    <div><dt>🧪 Testes automatizados</dt><dd>178 <small>(100% aprovados)</small></dd></div>
+    <div><dt>🧪 Testes automatizados</dt><dd>183 <small>(100% aprovados)</small></dd></div>
     <div><dt>🛡️ Proteções geradas</dt><dd>YARA (SHA256) + Firewall</dd></div>
   </dl>
 
@@ -95,7 +98,7 @@ ameaça e gera as defesas — assinatura de antivírus e bloqueio de firewall �
   </figure>
 
   <nav class="acoes">
-    <a class="btn btn-primario" href="https://SUA-URL-STREAMLIT"
+    <a class="btn btn-primario" href="https://deception-loop.streamlit.app"
        target="_blank" rel="noopener noreferrer">Ver Projeto Online</a>
     <a class="btn btn-secundario" href="https://github.com/ptkthg/deception-loop"
        target="_blank" rel="noopener noreferrer">Código no GitHub</a>
@@ -157,11 +160,11 @@ const PROJETO = {
   tags: ["Python 3.13", "Streamlit", "YARA", "Cybersecurity / SOAR", "Pytest", "Watchdog"],
   metricas: [
     { icone: "⚡", rotulo: "Tempo de resposta", valor: "19 ms", nota: "mediana medida" },
-    { icone: "🧪", rotulo: "Testes automatizados", valor: "178", nota: "100% aprovados" },
+    { icone: "🧪", rotulo: "Testes automatizados", valor: "183", nota: "100% aprovados" },
     { icone: "🛡️", rotulo: "Proteções geradas", valor: "YARA + FW", nota: "por hash SHA256" },
   ],
   demo: "https://raw.githubusercontent.com/ptkthg/deception-loop/main/media/demo_deception_loop.gif",
-  online: "https://SUA-URL-STREAMLIT",
+  online: "https://deception-loop.streamlit.app",
   repo: "https://github.com/ptkthg/deception-loop",
 };
 
@@ -269,7 +272,7 @@ E então embuta:
 > automáticos de defesa. Ao detectar acesso não autorizado, ela extrai o indicador de
 > comprometimento, gera uma regra YARA validada por compilação e um script de bloqueio de
 > firewall — mediana de 19 ms entre a detecção e as regras em disco. Python, Streamlit,
-> YARA e watchdog, com 178 testes automatizados e painel web voltado a público não técnico.
+> YARA e watchdog, com 183 testes automatizados e painel web voltado a público não técnico.
 > Mapeada contra 7 técnicas do MITRE ATT&CK.
 
 ---

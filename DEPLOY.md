@@ -79,24 +79,40 @@ compilando o `yara-python`. Acompanhe o log pelo painel lateral.
 Ao final, seu app fica em:
 
 ```
-https://SEU-APP.streamlit.app
+https://deception-loop.streamlit.app
 ```
 
-### 6. Registre a URL pública
+### 6. Visibilidade do app
 
-A URL aparece no topo do painel do Streamlit Cloud, e você pode copiá-la em
-**⋮ → Copy app URL**. Depois de obtê-la, substitua os três lugares que a esperam:
+**Este passo é fácil de esquecer e quebra o link para quem não é você.**
 
-| Arquivo | O que trocar |
-|---|---|
-| `PORTFOLIO_ENTRY.md` | `SUA-URL-STREAMLIT`, em todos os blocos de código |
-| `README.md` | adicione um badge/link no topo, se quiser |
-| Repositório no GitHub | *About → Website*, para o link aparecer na lateral |
+Um app publicado pode exigir login. Se estiver assim, quem abrir a URL não vê o painel:
+é redirecionado (HTTP 303) para `share.streamlit.io/-/auth/app`, uma tela de
+autenticação. Para um link de portfólio, isso inutiliza o botão.
 
-Pelo terminal, o último item é um comando só:
+Confira pelo terminal, sem precisar abrir o navegador:
 
 ```bash
-gh repo edit ptkthg/deception-loop --homepage "https://SEU-APP.streamlit.app"
+curl -s -o /dev/null -w "%{http_code}\n" https://deception-loop.streamlit.app/
+```
+
+| Resposta | Significado |
+|---|---|
+| `200` | Público — qualquer pessoa acessa |
+| `303` | **Privado** — exige login, o link não serve para o portfólio |
+
+Para tornar público: no painel do app, **⋮ → Settings → Sharing**, e mude quem pode ver
+para **qualquer pessoa / público**. A mudança vale em segundos.
+
+### 7. Registre a URL
+
+A URL aparece no topo do painel, e você pode copiá-la em **⋮ → Copy app URL**.
+Ela já está preenchida no `PORTFOLIO_ENTRY.md` e no `README.md` deste repositório.
+
+Falta apenas apontá-la no GitHub, para o link aparecer na lateral do repositório:
+
+```bash
+gh repo edit ptkthg/deception-loop --homepage "https://deception-loop.streamlit.app"
 ```
 
 ---

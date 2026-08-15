@@ -10,10 +10,14 @@
 > em disco.
 
 <p align="center">
+  <a href="https://deception-loop.streamlit.app"><img alt="App online" src="https://img.shields.io/badge/▶%20Ver%20o%20painel%20online-deception--loop.streamlit.app-FF4B4B?logo=streamlit&logoColor=white"></a>
+</p>
+
+<p align="center">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white">
   <img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-1.61-FF4B4B?logo=streamlit&logoColor=white">
   <img alt="YARA" src="https://img.shields.io/badge/YARA-4.5.4-4B275F">
-  <img alt="Testes" src="https://img.shields.io/badge/testes-178%20passando-10B981">
+  <img alt="Testes" src="https://img.shields.io/badge/testes-183%20passando-10B981">
   <img alt="Licença" src="https://img.shields.io/badge/uso-defensivo%20%2F%20educacional-06B6D4">
 </p>
 
@@ -203,7 +207,7 @@ sem servir para nada em produção.
 **Verifique a instalação:**
 
 ```bash
-pytest                    # deve reportar 137 passed
+pytest                    # deve reportar 183 passed
 python main.py simulate   # simulação end-to-end, deve reportar SIMULACAO OK
 python run_app.py         # painel web em http://localhost:8501
 ```
@@ -436,7 +440,7 @@ deception-loop/
 │   └── templates/               Jinja2
 │       ├── yara_template.j2     regra YARA
 │       └── firewall_template.j2 netsh / iptables / nftables
-└── tests/                       137 testes + simulação de ataque
+└── tests/                       183 testes + simulação de ataque
 ```
 
 ### `app.py` — painel web
