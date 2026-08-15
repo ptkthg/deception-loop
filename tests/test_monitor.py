@@ -193,6 +193,8 @@ class TestEventIoC:
         assert ioc.source_ip == "10.0.0.66"
         assert ioc.event_type == EVENT_CREATED
         assert ioc.timestamp
+        # Cabecalho em hex: identifica o conteudo quando o YARA nao tem hash.
+        assert ioc.header_hex == " ".join(f"{b:02X}" for b in conteudo[:32])
 
     def test_source_ip_padrao_de_simulacao(self, honeypot: Path) -> None:
         monitor = HoneypotMonitor(honeypot)
@@ -211,6 +213,9 @@ class TestEventIoC:
         assert set(dados) == {
             "file_path", "file_name", "sha256", "file_size",
             "timestamp", "source_ip", "event_type",
+            # Identificador alternativo, usado quando o build do YARA nao
+            # expoe hash.sha256 (yara-python compilado sem OpenSSL).
+            "header_hex",
         }
 
     def test_event_type_invalido_e_rejeitado(self) -> None:

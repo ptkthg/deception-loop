@@ -32,6 +32,11 @@ class EventIoC:
     timestamp: str = field(default_factory=_now_iso)
     source_ip: str = DEFAULT_SOURCE_IP
     event_type: str = EVENT_MODIFIED
+    #: Primeiros bytes do arquivo em hexadecimal ("4D 5A 90 00 ...").
+    #: Usado para identificar o conteudo quando o modulo "hash" do YARA nao
+    #: esta disponivel — o que acontece quando o yara-python e compilado sem
+    #: OpenSSL, caso comum em Linux.
+    header_hex: str = ""
 
     def __post_init__(self) -> None:
         if self.event_type not in VALID_EVENT_TYPES:

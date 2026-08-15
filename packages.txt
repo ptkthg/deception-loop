@@ -1,0 +1,17 @@
+# Dependencias de sistema (apt) instaladas pelo Streamlit Community Cloud
+# antes do requirements.txt.
+#
+# O yara-python nao publica wheel para Linux: o pip compila do codigo-fonte.
+# Sem o libssl-dev presente nesse momento, o modulo "hash" do YARA e compilado
+# SEM suporte a criptografia, e regras que usam hash.sha256 falham em tempo de
+# compilacao com: invalid field name "sha256".
+#
+# No Windows isso nao aparece, porque a wheel oficial ja embute o OpenSSL.
+
+libssl-dev
+libcrypto++-dev
+automake
+libtool
+make
+gcc
+pkg-config

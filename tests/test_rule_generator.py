@@ -127,6 +127,21 @@ class TestYaraRule:
             gerador.generate_yara_rule(vazio)
         assert list(gerador.rules_dir.iterdir()) == []
 
+    def test_hash_disponivel_reflete_o_build(self) -> None:
+        """A deteccao precisa bater com o que o YARA realmente aceita."""
+        from src.engine.rule_generator import hash_disponivel
+
+        detectado = hash_disponivel()
+        try:
+            yara.compile(
+                source='import "hash" rule p { condition: '
+                       'hash.sha256(0, filesize) == "00" }'
+            )
+            real = True
+        except Exception:
+            real = False
+        assert detectado is real
+
     def test_sha256_invalido_e_rejeitado(self, gerador: RuleGenerator) -> None:
         ruim = EventIoC(
             file_path="/tmp/x", file_name="x", sha256="nao_e_um_hash",
@@ -134,6 +149,69 @@ class TestYaraRule:
         )
         with pytest.raises(RuleGenerationError, match="SHA256 invalido"):
             gerador.render_yara_source(ruim)
+
+
+# ----------------------------------------------------------------------
+# 1b. Build do YARA sem OpenSSL (caso real do Streamlit Cloud / Linux)
+# ----------------------------------------------------------------------
+class TestSemModuloHash:
+    """Simula o build em que hash.sha256 nao existe.
+
+    Aconteceu de verdade no deploy: em Linux o yara-python e compilado do
+    codigo-fonte e, sem libssl-dev, o modulo "hash" sai sem os campos de
+    criptografia. A regra falhava com: invalid field name "sha256".
+    """
+
+    @pytest.fixture
+    def sem_hash(self, monkeypatch: pytest.MonkeyPatch):
+        from src.engine import rule_generator as rg
+
+        monkeypatch.setattr(rg, "hash_disponivel", lambda: False)
+        return rg
+
+    def test_gera_regra_sem_hash(
+        self, sem_hash, gerador: RuleGenerator, ioc: EventIoC
+    ) -> None:
+        ioc.header_hex = " ".join(f"{b:02X}" for b in CONTEUDO_ISCA[:32])
+        codigo = gerador.render_yara_source(ioc)
+
+        assert 'import "hash"' not in codigo
+        assert "hash.sha256" not in codigo
+        assert "$inicio at 0" in codigo
+        assert f"filesize == {ioc.file_size}" in codigo
+        assert yara.compile(source=codigo) is not None
+
+    def test_regra_sem_hash_casa_com_o_arquivo(
+        self, sem_hash, gerador: RuleGenerator, ioc: EventIoC, arquivo_isca: Path
+    ) -> None:
+        """O criterio alternativo precisa detectar o arquivo de verdade."""
+        ioc.header_hex = " ".join(f"{b:02X}" for b in CONTEUDO_ISCA[:32])
+        regras = yara.compile(source=gerador.render_yara_source(ioc))
+        assert len(regras.match(str(arquivo_isca))) == 1
+
+    def test_regra_sem_hash_nao_casa_com_arquivo_alheio(
+        self, sem_hash, gerador: RuleGenerator, ioc: EventIoC, tmp_path: Path
+    ) -> None:
+        ioc.header_hex = " ".join(f"{b:02X}" for b in CONTEUDO_ISCA[:32])
+        outro = tmp_path / "inocente.bin"
+        outro.write_bytes(b"conteudo totalmente diferente com outro tamanho!!")
+        regras = yara.compile(source=gerador.render_yara_source(ioc))
+        assert regras.match(str(outro)) == []
+
+    def test_o_hash_continua_no_meta_para_rastreio(
+        self, sem_hash, gerador: RuleGenerator, ioc: EventIoC
+    ) -> None:
+        """Mesmo sem usa-lo na condicao, o SHA256 e informacao util."""
+        ioc.header_hex = "4D 5A"
+        assert ioc.sha256 in gerador.render_yara_source(ioc)
+
+    def test_sem_hash_e_sem_cabecalho_falha_alto(
+        self, sem_hash, gerador: RuleGenerator, ioc: EventIoC
+    ) -> None:
+        """Regra so de tamanho casaria com arquivos alheios: melhor falhar."""
+        ioc.header_hex = ""
+        with pytest.raises(RuleGenerationError, match="Sem criterio de conteudo"):
+            gerador.render_yara_source(ioc)
 
 
 # ----------------------------------------------------------------------

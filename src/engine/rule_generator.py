@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,36 @@ class YaraValidationError(RuleGenerationError):
 
 class EmptyFileError(RuleGenerationError):
     """IoC de arquivo vazio: nao rende regra por hash utilizavel."""
+
+
+@lru_cache(maxsize=1)
+def hash_disponivel() -> bool:
+    """True se este build do YARA sabe calcular hashes na condicao.
+
+    O modulo "hash" do YARA depende do OpenSSL. A wheel oficial do Windows ja
+    o embute, mas em Linux o yara-python costuma ser compilado do codigo-fonte
+    e, sem libssl-dev presente, o modulo sai sem os campos md5/sha1/sha256.
+    Nesse caso ``hash.sha256`` falha na compilacao com
+    ``invalid field name "sha256"``.
+
+    Testamos uma vez, compilando uma regra sonda, em vez de assumir.
+    """
+    sonda = (
+        'import "hash"\n'
+        "rule dl_probe_hash { condition: "
+        'hash.sha256(0, filesize) == "00" }'
+    )
+    try:
+        yara.compile(source=sonda)
+    except Exception:
+        logger.warning(
+            "Modulo 'hash' do YARA sem suporte a SHA256 (yara-python compilado "
+            "sem OpenSSL). As regras vao identificar o arquivo pelo cabecalho "
+            "em hexadecimal. Para restaurar a identificacao por hash, instale "
+            "libssl-dev antes do yara-python."
+        )
+        return False
+    return True
 
 
 def escape_yara_string(value: str) -> str:
@@ -166,8 +197,9 @@ class RuleGenerator:
             )
 
         rule_name = sanitize_identifier(f"DL_Bait_{ioc.sha256[:10]}")
+        imports, strings, condition = self._identificacao(ioc)
         context = {
-            "imports": ["hash"],
+            "imports": imports,
             "rule_name": rule_name,
             "description": (
                 f"Arquivo-isca '{escape_yara_string(ioc.file_name)}' "
@@ -182,15 +214,48 @@ class RuleGenerator:
             "file_size": ioc.file_size,
             "source_ip": escape_yara_string(ioc.source_ip),
             "reference": escape_yara_string(ioc.file_path),
-            # Identifica o arquivo exato pelo conteudo, nao pelo nome: detecta
-            # copias renomeadas da isca em qualquer lugar do parque.
-            "strings": [],
-            "condition": (
-                f"filesize == {ioc.file_size} and "
-                f'hash.sha256(0, filesize) == "{ioc.sha256.lower()}"'
-            ),
+            "strings": strings,
+            "condition": condition,
         }
         return self._render(YARA_TEMPLATE, context)
+
+    def _identificacao(self, ioc: EventIoC) -> tuple[list[str], list[dict], str]:
+        """Como a regra identifica o arquivo: (imports, strings, condition).
+
+        Sempre por **conteudo**, nunca pelo nome — assim a regra detecta copias
+        renomeadas da isca em qualquer host. O criterio depende do que este
+        build do YARA suporta.
+        """
+        if hash_disponivel():
+            # Melhor caso: identificacao criptografica exata.
+            return (
+                ["hash"],
+                [],
+                f"filesize == {ioc.file_size} and "
+                f'hash.sha256(0, filesize) == "{ioc.sha256.lower()}"',
+            )
+
+        # Sem o modulo hash: casa o tamanho exato com os primeiros bytes do
+        # arquivo. Nao e criptografico, mas continua sendo conteudo — e a
+        # combinacao com o tamanho exato torna a colisao improvavel na pratica.
+        if ioc.header_hex:
+            return (
+                [],
+                # "modifiers" precisa existir: o template usa StrictUndefined,
+                # entao chave ausente vira erro em vez de virar string vazia.
+                [{"id": "inicio", "type": "hex", "value": ioc.header_hex,
+                  "modifiers": []}],
+                f"filesize == {ioc.file_size} and $inicio at 0",
+            )
+
+        # Ultimo recurso: nem hash nem cabecalho. Uma regra so de tamanho
+        # casaria com arquivos alheios, entao preferimos falhar alto.
+        raise RuleGenerationError(
+            f"Sem criterio de conteudo para {ioc.file_name}: este build do YARA "
+            "nao expoe hash.sha256 e o IoC nao trouxe o cabecalho do arquivo. "
+            "Instale libssl-dev antes do yara-python para restaurar a "
+            "identificacao por hash."
+        )
 
     @staticmethod
     def validate_yara(yara_code: str) -> None:

@@ -69,6 +69,25 @@ def compute_sha256(path: Path, retries: int = 5, delay: float = 0.05) -> str | N
     return None
 
 
+#: Quantos bytes do inicio do arquivo entram no cabecalho hexadecimal.
+TAMANHO_HEADER = 32
+
+
+def hex_do_inicio(path: Path, n: int = TAMANHO_HEADER) -> str:
+    """Primeiros ``n`` bytes do arquivo em hexadecimal separado por espaco.
+
+    Serve de identificador de conteudo quando o modulo "hash" do YARA nao esta
+    disponivel (yara-python compilado sem OpenSSL). Combinado com o tamanho
+    exato do arquivo, e um criterio forte — ainda que nao criptografico.
+    """
+    try:
+        with path.open("rb") as handle:
+            dados = handle.read(n)
+    except OSError:
+        return ""
+    return " ".join(f"{b:02X}" for b in dados)
+
+
 class BaitEventHandler(FileSystemEventHandler):
     """Traduz eventos brutos do watchdog em :class:`EventIoC`."""
 
@@ -217,6 +236,7 @@ class HoneypotMonitor:
             file_size=size,
             source_ip=self.source_ip,
             event_type=effective_type,
+            header_hex=hex_do_inicio(resolved),
         )
         logger.info("IoC gerado: %s", ioc)
         self._dispatch(ioc)
