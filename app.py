@@ -28,6 +28,7 @@ from src.bait.models import DEFAULT_SOURCE_IP, EventIoC
 from src.engine.orchestrator import DeceptionLoopOrchestrator, GeneratedRules
 from src.engine.rule_index import RegistroDeRegra, coletar_regras
 from src.ui import components as ui
+from src.ui.runtime import rodando_no_streamlit  # noqa: F401  (reexport)
 from src.ui.styles import css_completo
 from src.ui.theme_engine import (
     ACENTO_PADRAO,
@@ -778,23 +779,6 @@ def main() -> None:
     if st.session_state.get("cfg_auto", True) and estado.ativo:
         time.sleep(2)
         st.rerun()
-
-
-def rodando_no_streamlit() -> bool:
-    """True quando este processo foi iniciado por ``streamlit run``.
-
-    Serve para os scripts de terminal do projeto (``main.py`` e
-    ``demo_recording.py``) perceberem que foram apontados por engano como
-    arquivo principal de um deploy e delegarem para o painel. Sem isso, eles
-    rodariam como script comum, sem criar nenhum elemento Streamlit — e o
-    resultado na tela seria uma pagina em branco.
-    """
-    try:
-        from streamlit.runtime.scriptrunner import get_script_run_ctx
-
-        return get_script_run_ctx() is not None
-    except Exception:
-        return False
 
 
 if __name__ == "__main__":

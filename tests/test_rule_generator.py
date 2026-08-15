@@ -215,6 +215,143 @@ class TestSemModuloHash:
 
 
 # ----------------------------------------------------------------------
+# 1c. IoC de origem externa (feed de inteligencia, relatorio)
+# ----------------------------------------------------------------------
+SHA256_EXT = hashlib.sha256(CONTEUDO_ISCA).hexdigest()
+SHA1_EXT = hashlib.sha1(CONTEUDO_ISCA).hexdigest()
+MD5_EXT = hashlib.md5(CONTEUDO_ISCA).hexdigest()
+
+
+class TestHashExterno:
+    """Gerar regra a partir de hash que a ferramenta nunca viu."""
+
+    @pytest.mark.parametrize(
+        "valor,algo",
+        [(SHA256_EXT, "sha256"), (SHA1_EXT, "sha1"), (MD5_EXT, "md5")],
+    )
+    def test_infere_o_algoritmo_pelo_comprimento(
+        self, gerador: RuleGenerator, valor: str, algo: str
+    ) -> None:
+        """Feeds misturam md5, sha1 e sha256 na mesma lista."""
+        codigo = gerador.render_yara_de_hash(valor, tamanho=len(CONTEUDO_ISCA))
+        assert f"hash.{algo}(0, filesize)" in codigo
+        assert yara.compile(source=codigo) is not None
+
+    def test_com_tamanho_a_regra_casa_com_o_arquivo(
+        self, gerador: RuleGenerator, arquivo_isca: Path
+    ) -> None:
+        codigo = gerador.render_yara_de_hash(SHA256_EXT, tamanho=len(CONTEUDO_ISCA))
+        regras = yara.compile(source=codigo)
+        assert len(regras.match(str(arquivo_isca))) == 1
+
+    def test_sem_tamanho_a_regra_continua_correta(
+        self, gerador: RuleGenerator, arquivo_isca: Path
+    ) -> None:
+        """Feeds costumam trazer so o hash; a regra fica mais lenta, nao errada."""
+        codigo = gerador.render_yara_de_hash(SHA256_EXT)
+        assert "filesize ==" not in codigo
+        regras = yara.compile(source=codigo)
+        assert len(regras.match(str(arquivo_isca))) == 1
+
+    def test_sem_falso_positivo(
+        self, gerador: RuleGenerator, tmp_path: Path
+    ) -> None:
+        outro = tmp_path / "inocente.bin"
+        outro.write_bytes(b"conteudo sem nenhuma relacao com a amostra do feed")
+        regras = yara.compile(source=gerador.render_yara_de_hash(SHA256_EXT))
+        assert regras.match(str(outro)) == []
+
+    def test_o_hash_aparece_na_regra_em_qualquer_algoritmo(
+        self, gerador: RuleGenerator
+    ) -> None:
+        """MD5 e SHA1 nao cabem no campo sha256 do meta; vao na descricao."""
+        for valor in (SHA256_EXT, SHA1_EXT, MD5_EXT):
+            assert valor in gerador.render_yara_de_hash(valor)
+
+    @pytest.mark.parametrize(
+        "ruim", ["nao_e_hash", "abc", "", "zz" * 32, SHA256_EXT[:-1]]
+    )
+    def test_hash_malformado_e_rejeitado(
+        self, gerador: RuleGenerator, ruim: str
+    ) -> None:
+        with pytest.raises(RuleGenerationError, match="Hash invalido"):
+            gerador.render_yara_de_hash(ruim)
+
+    def test_tamanho_negativo_e_rejeitado(self, gerador: RuleGenerator) -> None:
+        with pytest.raises(RuleGenerationError, match="Tamanho invalido"):
+            gerador.render_yara_de_hash(SHA256_EXT, tamanho=-1)
+
+    def test_nome_do_arquivo_distingue_de_regra_de_isca(
+        self, gerador: RuleGenerator
+    ) -> None:
+        caminho = Path(gerador.gerar_regra_de_hash(SHA256_EXT, len(CONTEUDO_ISCA)))
+        assert caminho.name == f"yara_ioc_{SHA256_EXT[:10]}.yar"
+        assert "DL_IoC_" in caminho.read_text(encoding="utf-8")
+
+    def test_sem_modulo_hash_falha_com_explicacao(
+        self, gerador: RuleGenerator, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Sem o arquivo em maos nao ha criterio alternativo possivel."""
+        from src.engine import rule_generator as rg
+
+        monkeypatch.setattr(rg, "hash_disponivel", lambda: False)
+        with pytest.raises(RuleGenerationError, match="libssl-dev"):
+            gerador.render_yara_de_hash(SHA256_EXT, tamanho=10)
+
+
+class TestListaDeIoCs:
+    def test_le_hash_tamanho_e_nome(self, tmp_path: Path) -> None:
+        lista = tmp_path / "iocs.csv"
+        lista.write_text(
+            f"{SHA256_EXT},53,amostra.bin\n{MD5_EXT},,sem_tamanho.bin\n{SHA1_EXT}\n",
+            encoding="utf-8",
+        )
+        entradas = RuleGenerator.ler_lista_de_iocs(lista)
+        assert entradas == [
+            (SHA256_EXT, 53, "amostra.bin"),
+            (MD5_EXT, None, "sem_tamanho.bin"),
+            (SHA1_EXT, None, None),
+        ]
+
+    def test_ignora_comentarios_e_linhas_vazias(self, tmp_path: Path) -> None:
+        lista = tmp_path / "iocs.txt"
+        lista.write_text(
+            f"# feed do dia\n\n{SHA256_EXT},53\n\n# fim\n", encoding="utf-8"
+        )
+        assert len(RuleGenerator.ler_lista_de_iocs(lista)) == 1
+
+    def test_cabecalho_depois_de_comentario(self, tmp_path: Path) -> None:
+        """O cabecalho e a primeira linha UTIL, nao a linha 1 do arquivo.
+
+        Regressao: a deteccao presa ao numero da linha quebrava quando havia
+        comentario antes, e o cabecalho virava um IoC de hash invalido.
+        """
+        lista = tmp_path / "iocs.csv"
+        lista.write_text(
+            f"# exportado do feed\nhash,size,name\n{SHA256_EXT},53,a.bin\n",
+            encoding="utf-8",
+        )
+        entradas = RuleGenerator.ler_lista_de_iocs(lista)
+        assert entradas == [(SHA256_EXT, 53, "a.bin")]
+
+    def test_aceita_ponto_e_virgula_e_tab(self, tmp_path: Path) -> None:
+        lista = tmp_path / "iocs.txt"
+        lista.write_text(f"{SHA256_EXT};53;a.bin\n{MD5_EXT}\t99\tb.bin\n", encoding="utf-8")
+        entradas = RuleGenerator.ler_lista_de_iocs(lista)
+        assert [e[1] for e in entradas] == [53, 99]
+
+    def test_tamanho_nao_numerico_aponta_a_linha(self, tmp_path: Path) -> None:
+        lista = tmp_path / "iocs.csv"
+        lista.write_text(f"{SHA256_EXT},muito grande\n", encoding="utf-8")
+        with pytest.raises(RuleGenerationError, match="Linha 1"):
+            RuleGenerator.ler_lista_de_iocs(lista)
+
+    def test_arquivo_inexistente(self, tmp_path: Path) -> None:
+        with pytest.raises(RuleGenerationError, match="nao encontrada"):
+            RuleGenerator.ler_lista_de_iocs(tmp_path / "nao_existe.csv")
+
+
+# ----------------------------------------------------------------------
 # 2. Escape de caracteres (bug real em caminhos do Windows)
 # ----------------------------------------------------------------------
 class TestEscape:

@@ -17,7 +17,7 @@
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white">
   <img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-1.61-FF4B4B?logo=streamlit&logoColor=white">
   <img alt="YARA" src="https://img.shields.io/badge/YARA-4.5.4-4B275F">
-  <img alt="Testes" src="https://img.shields.io/badge/testes-189%20passando-10B981">
+  <img alt="Testes" src="https://img.shields.io/badge/testes-211%20passando-10B981">
   <img alt="Licença" src="https://img.shields.io/badge/uso-defensivo%20%2F%20educacional-06B6D4">
 </p>
 
@@ -207,7 +207,7 @@ sem servir para nada em produção.
 **Verifique a instalação:**
 
 ```bash
-pytest                    # deve reportar 189 passed
+pytest                    # deve reportar 211 passed
 python main.py simulate   # simulação end-to-end, deve reportar SIMULACAO OK
 python run_app.py         # painel web em http://localhost:8501
 ```
@@ -357,6 +357,44 @@ python main.py simulate --keep     # preserva payload e regras para inspeção
 
 Retorna código de saída `0` em sucesso e `1` em falha — pronto para *pipeline* de CI.
 
+### `from-hash` — regras a partir de IoCs externos
+
+Nem todo indicador vem da isca. Este subcomando converte hashes de feeds de inteligência,
+relatórios ou de um colega em regras YARA, sem que o arquivo passe pelo honeypot.
+
+```bash
+# Um hash, com o tamanho conhecido
+python main.py from-hash --hash 4fbdad01a4... --size 53 --name amostra.bin
+
+# Só o hash: aceita MD5, SHA1 e SHA256, inferindo pelo comprimento
+python main.py from-hash --hash d41d8cd98f00b204e9800998ecf8427e
+
+# Em lote, a partir de uma lista
+python main.py from-hash --arquivo iocs.csv
+```
+
+Formato da lista — uma entrada por linha, separada por vírgula, ponto e vírgula ou tab.
+Comentários com `#` e cabeçalho de CSV são ignorados:
+
+```
+# feed do dia
+hash,size,name
+4fbdad01a46eae...,53,amostra.bin
+d41d8cd98f00b204e9800998ecf8427e,,sem_tamanho.bin
+da39a3ee5e6b4b0d3255bfef95601890afd80709
+```
+
+> **Sobre o tamanho.** É opcional, mas vale informar quando você tem. O YARA descarta o
+> arquivo pelo tamanho antes de calcular o hash, que é caro — numa varredura de milhares
+> de arquivos isso muda bastante o tempo. Sem ele a regra continua correta, só mais lenta.
+
+As regras saem como `yara_ioc_<hash>.yar`, com o nome `DL_IoC_*`, para distinguir das
+regras de isca (`DL_Bait_*`).
+
+> Este caminho depende do módulo `hash` do YARA e não tem alternativa: sem o arquivo em
+> mãos, não há como usar os bytes do cabeçalho. Veja [DEPLOY.md](DEPLOY.md) se o seu
+> `yara-python` foi compilado sem OpenSSL.
+
 ### `list-rules` — inventário das regras geradas
 
 Varre `rules/`, lê os metadados dos `.yar` e dos scripts `.ps1`/`.sh` e apresenta a tabela
@@ -440,7 +478,7 @@ deception-loop/
 │   └── templates/               Jinja2
 │       ├── yara_template.j2     regra YARA
 │       └── firewall_template.j2 netsh / iptables / nftables
-└── tests/                       189 testes + simulação de ataque
+└── tests/                       211 testes + simulação de ataque
 ```
 
 ### `app.py` — painel web

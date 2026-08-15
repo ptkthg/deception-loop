@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,11 @@ PLATFORM_EXTENSIONS = {
 #: Identificadores YARA validos: letra/underscore seguido de alfanumericos.
 _INVALID_IDENTIFIER_CHARS = re.compile(r"[^A-Za-z0-9_]")
 _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+
+#: Algoritmos aceitos em IoC de origem externa, inferidos pelo comprimento.
+#: Feeds de inteligencia costumam misturar os tres na mesma lista.
+ALGOS_POR_TAMANHO = {32: "md5", 40: "sha1", 64: "sha256"}
+_HEX_RE = re.compile(r"^[0-9a-fA-F]+$")
 
 
 class RuleGenerationError(Exception):
@@ -256,6 +262,142 @@ class RuleGenerator:
             "Instale libssl-dev antes do yara-python para restaurar a "
             "identificacao por hash."
         )
+
+    # ------------------------------------------------------------------
+    # IoC de origem externa (feed de inteligencia, relatorio, colega)
+    # ------------------------------------------------------------------
+    def render_yara_de_hash(
+        self,
+        valor_hash: str,
+        tamanho: int | None = None,
+        nome: str | None = None,
+        referencia: str | None = None,
+    ) -> str:
+        """Monta uma regra a partir de um hash que a ferramenta nunca viu.
+
+        O algoritmo e inferido pelo comprimento (32=md5, 40=sha1, 64=sha256),
+        porque feeds costumam misturar os tres na mesma lista.
+
+        ``tamanho`` e opcional. Quando informado, entra na condicao como filtro
+        barato: o YARA descarta o arquivo pelo tamanho antes de calcular o
+        hash, o que acelera muito uma varredura grande. Quando ausente, a regra
+        continua correta, apenas mais lenta.
+
+        :raises RuleGenerationError: hash malformado, ou build do YARA sem o
+            modulo hash — sem o arquivo em maos nao ha criterio alternativo.
+        """
+        limpo = valor_hash.strip().lower()
+        if not _HEX_RE.match(limpo) or len(limpo) not in ALGOS_POR_TAMANHO:
+            raise RuleGenerationError(
+                f"Hash invalido: {valor_hash!r}. Esperado hexadecimal com 32 "
+                "(md5), 40 (sha1) ou 64 (sha256) digitos."
+            )
+        if tamanho is not None and tamanho <= 0:
+            raise RuleGenerationError(
+                f"Tamanho invalido: {tamanho}. Omita o parametro se nao souber."
+            )
+        if not hash_disponivel():
+            # Para IoC de isca ha o cabecalho do arquivo como alternativa.
+            # Aqui nao: so temos o hash, e este build do YARA nao sabe calcular.
+            raise RuleGenerationError(
+                "Este build do YARA nao expoe o modulo hash, e uma regra a "
+                "partir de hash externo depende dele. Instale libssl-dev antes "
+                "do yara-python."
+            )
+
+        algo = ALGOS_POR_TAMANHO[len(limpo)]
+        alvo = nome or "amostra de origem externa"
+        condicao = f'hash.{algo}(0, filesize) == "{limpo}"'
+        if tamanho is not None:
+            # Filtro barato primeiro: evita hashear arquivos de outro tamanho.
+            condicao = f"filesize == {tamanho} and {condicao}"
+
+        contexto = {
+            "imports": ["hash"],
+            "rule_name": sanitize_identifier(f"DL_IoC_{limpo[:10]}"),
+            # O hash entra na descricao porque o bloco meta so tem campo para
+            # sha256; assim MD5 e SHA1 continuam visiveis para quem ler a regra.
+            "description": (
+                f"IoC de origem externa - {algo.upper()} {limpo} "
+                f"({escape_yara_string(alvo)})"
+            ),
+            "author": self.author,
+            "date": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "severity": self.severity,
+            "source": "deception-loop-external",
+            "file_name": escape_yara_string(nome) if nome else "",
+            "sha256": limpo if algo == "sha256" else "",
+            "file_size": tamanho,
+            "source_ip": "",
+            "reference": escape_yara_string(referencia) if referencia else "",
+            "strings": [],
+            "condition": condicao,
+        }
+        return self._render(YARA_TEMPLATE, contexto)
+
+    @staticmethod
+    def ler_lista_de_iocs(caminho: str | Path) -> list[tuple[str, int | None, str | None]]:
+        """Le uma lista de IoCs de arquivo texto ou CSV.
+
+        Uma entrada por linha, campos separados por virgula ou ponto e virgula::
+
+            4fbdad01...                      # so o hash
+            4fbdad01...,53                   # hash e tamanho
+            4fbdad01...,53,amostra.bin       # hash, tamanho e nome
+
+        Linhas em branco e iniciadas por ``#`` sao ignoradas, assim como um
+        cabecalho de CSV que comece com "hash" ou "sha".
+        """
+        arquivo = Path(caminho)
+        if not arquivo.is_file():
+            raise RuleGenerationError(f"Lista de IoCs nao encontrada: {arquivo}")
+
+        entradas: list[tuple[str, int | None, str | None]] = []
+        primeira_util = True
+        for numero, linha in enumerate(
+            arquivo.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
+            texto = linha.strip()
+            if not texto or texto.startswith("#"):
+                continue
+
+            campos = [c.strip() for c in re.split(r"[;,\t]", texto)]
+            valor = campos[0]
+
+            # O cabecalho e a primeira linha UTIL, nao necessariamente a
+            # linha 1: comentarios costumam vir antes dele.
+            if primeira_util and valor.lower() in ("hash", "sha256", "sha1", "md5"):
+                primeira_util = False
+                continue
+            primeira_util = False
+
+            tamanho: int | None = None
+            if len(campos) > 1 and campos[1]:
+                try:
+                    tamanho = int(campos[1])
+                except ValueError:
+                    raise RuleGenerationError(
+                        f"Linha {numero}: tamanho invalido {campos[1]!r}"
+                    ) from None
+            nome = campos[2] if len(campos) > 2 and campos[2] else None
+            entradas.append((valor, tamanho, nome))
+
+        return entradas
+
+    def gerar_regra_de_hash(
+        self,
+        valor_hash: str,
+        tamanho: int | None = None,
+        nome: str | None = None,
+        referencia: str | None = None,
+    ) -> str:
+        """Gera, valida e salva a regra de um hash externo."""
+        codigo = self.render_yara_de_hash(valor_hash, tamanho, nome, referencia)
+        self.validate_yara(codigo)
+        destino = self.rules_dir / f"yara_ioc_{valor_hash.strip().lower()[:10]}.yar"
+        self._write(destino, codigo)
+        logger.info("Regra de IoC externo gerada: %s", destino)
+        return str(destino)
 
     @staticmethod
     def validate_yara(yara_code: str) -> None:

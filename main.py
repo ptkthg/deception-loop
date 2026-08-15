@@ -31,6 +31,11 @@ from rich.text import Text
 
 from src.bait.models import DEFAULT_SOURCE_IP, EventIoC
 from src.engine.orchestrator import DeceptionLoopOrchestrator, GeneratedRules
+from src.engine.rule_generator import (
+    ALGOS_POR_TAMANHO,
+    RuleGenerationError,
+    RuleGenerator,
+)
 from src.engine.rule_index import TIPO_YARA, coletar_regras
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -268,6 +273,66 @@ def cmd_simulate(args: argparse.Namespace) -> int:
 # ======================================================================
 # list-rules
 # ======================================================================
+def cmd_from_hash(args: argparse.Namespace) -> int:
+    """Gera regras a partir de hashes vindos de fora, sem passar pela isca."""
+    gerador = RuleGenerator(TEMPLATES_DIR, args.rules_dir)
+
+    try:
+        if args.arquivo:
+            entradas = gerador.ler_lista_de_iocs(args.arquivo)
+            if not entradas:
+                console.print(
+                    f"[yellow]Nenhum IoC encontrado em {args.arquivo}.[/yellow]"
+                )
+                return 1
+        else:
+            entradas = [(args.hash, args.size, args.name)]
+    except RuleGenerationError as exc:
+        console.print(f"[bold red]Erro:[/bold red] {exc}")
+        return 1
+
+    tabela = Table(title="Regras geradas a partir de IoCs externos",
+                   title_justify="left")
+    tabela.add_column("Hash", style="magenta", no_wrap=True)
+    tabela.add_column("Algo", no_wrap=True)
+    tabela.add_column("Tamanho", justify="right", no_wrap=True)
+    tabela.add_column("Resultado", overflow="fold")
+
+    gerados = falhas = 0
+    for valor, tamanho, nome in entradas:
+        try:
+            caminho = gerador.gerar_regra_de_hash(valor, tamanho, nome)
+        except RuleGenerationError as exc:
+            falhas += 1
+            tabela.add_row(
+                valor[:20] + ("..." if len(valor) > 20 else ""),
+                "-", "-", f"[red]{exc}[/red]",
+            )
+            continue
+        gerados += 1
+        algo = ALGOS_POR_TAMANHO.get(len(valor.strip()), "?")
+        tabela.add_row(
+            f"{valor.strip().lower()[:20]}...",
+            algo,
+            str(tamanho) if tamanho else "[dim]qualquer[/dim]",
+            f"[green]{Path(caminho).name}[/green]",
+        )
+
+    console.print(tabela)
+    if not any(t for _, t, _ in entradas):
+        console.print(
+            "\n[dim]Sem o tamanho informado, a regra continua correta mas a "
+            "varredura fica mais lenta: o YARA precisa calcular o hash de todo "
+            "arquivo, em vez de descartar pelo tamanho antes.[/dim]"
+        )
+    console.print(
+        f"\n[bold]{gerados}[/bold] regra(s) gerada(s)"
+        + (f", [bold red]{falhas}[/bold red] falha(s)" if falhas else "")
+        + f" em {args.rules_dir}"
+    )
+    return 0 if gerados and not falhas else 1
+
+
 def cmd_list_rules(args: argparse.Namespace) -> int:
     rules_dir: Path = args.rules_dir
     if not rules_dir.is_dir():
@@ -371,6 +436,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_sim.set_defaults(func=cmd_simulate)
 
+    p_hash = sub.add_parser(
+        "from-hash",
+        help="Gera regras a partir de hashes externos (feed, relatorio, colega).",
+        description=(
+            "Converte IoCs de origem externa em regras YARA. Aceita MD5, SHA1 "
+            "e SHA256, inferindo o algoritmo pelo comprimento."
+        ),
+    )
+    grupo = p_hash.add_mutually_exclusive_group(required=True)
+    grupo.add_argument("--hash", help="Hash do arquivo (32, 40 ou 64 digitos hex).")
+    grupo.add_argument(
+        "--arquivo", type=Path,
+        help="Lista de IoCs (um por linha: hash[,tamanho[,nome]]).",
+    )
+    p_hash.add_argument(
+        "--size", type=int,
+        help="Tamanho em bytes. Opcional, mas acelera muito a varredura: sem "
+             "ele o YARA calcula o hash de todo arquivo, em vez de descartar "
+             "pelo tamanho antes.",
+    )
+    p_hash.add_argument("--name", help="Nome conhecido da amostra, para o meta.")
+    p_hash.set_defaults(func=cmd_from_hash)
+
     p_list = sub.add_parser("list-rules", help="Inventario das regras ja geradas.")
     p_list.set_defaults(func=cmd_list_rules)
 
@@ -403,9 +491,13 @@ if __name__ == "__main__":
     # Mesma protecao do demo_recording.py: esta e a CLI, nao o app web. Se for
     # apontada como arquivo principal de um deploy, entrega o painel em vez de
     # uma pagina em branco.
-    import app as _painel
+    from src.ui.runtime import rodando_no_streamlit
 
-    if _painel.rodando_no_streamlit():
+    if rodando_no_streamlit():
+        # Importa o painel so aqui: carregar o Streamlit no caminho de CLI
+        # faria a saida do terminal vir suja de avisos de contexto ausente.
+        import app as _painel
+
         _painel.main()
     else:
         sys.exit(main())

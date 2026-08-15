@@ -423,9 +423,13 @@ if __name__ == "__main__":
     # o apontar como "Main file path" num deploy, rodar assim mostraria uma
     # pagina em branco (nenhum elemento Streamlit e criado) enquanto a saida
     # em texto iria so para o log. Nesse caso, delegamos para o painel.
-    import app as _painel
+    from src.ui.runtime import rodando_no_streamlit
 
-    if _painel.rodando_no_streamlit():
+    if rodando_no_streamlit():
+        # Importa o painel so aqui: carregar o Streamlit no caminho de CLI
+        # faria a saida do terminal vir suja de avisos de contexto ausente.
+        import app as _painel
+
         _painel.main()
     else:
         sys.exit(main())
