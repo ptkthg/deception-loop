@@ -74,6 +74,23 @@ Ao final, seu app fica em:
 https://SEU-APP.streamlit.app
 ```
 
+### 6. Registre a URL pública
+
+A URL aparece no topo do painel do Streamlit Cloud, e você pode copiá-la em
+**⋮ → Copy app URL**. Depois de obtê-la, substitua os três lugares que a esperam:
+
+| Arquivo | O que trocar |
+|---|---|
+| `PORTFOLIO_ENTRY.md` | `SUA-URL-STREAMLIT`, em todos os blocos de código |
+| `README.md` | adicione um badge/link no topo, se quiser |
+| Repositório no GitHub | *About → Website*, para o link aparecer na lateral |
+
+Pelo terminal, o último item é um comando só:
+
+```bash
+gh repo edit ptkthg/deception-loop --homepage "https://SEU-APP.streamlit.app"
+```
+
 ---
 
 ## Se der errado

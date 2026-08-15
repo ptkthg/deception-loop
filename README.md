@@ -2,10 +2,38 @@
 
 **Ferramenta de automação em segurança que fecha o ciclo entre engano e detecção.**
 
+![Demonstração do Deception Loop em ação](media/demo_deception_loop.gif)
+
+> ### 🎥 Assista à demonstração do Deception Loop em ação
+> **Respostas defensivas automáticas em menos de 1,2 segundo** — na prática, a mediana
+> medida é de **19 milissegundos** entre a isca ser tocada e as regras estarem gravadas
+> em disco.
+
+<p align="center">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white">
+  <img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-1.61-FF4B4B?logo=streamlit&logoColor=white">
+  <img alt="YARA" src="https://img.shields.io/badge/YARA-4.5.4-4B275F">
+  <img alt="Testes" src="https://img.shields.io/badge/testes-178%20passando-10B981">
+  <img alt="Licença" src="https://img.shields.io/badge/uso-defensivo%20%2F%20educacional-06B6D4">
+</p>
+
 O Deception Loop transforma arquivos-isca (*honeyfiles*) em geradores automáticos de
 assinaturas. Quando um atacante toca a isca, a ferramenta não se limita a registrar o
 alerta: ela extrai o indicador de comprometimento, gera uma regra YARA validada e um
-script de bloqueio de firewall — em menos de um segundo, sem intervenção humana.
+script de bloqueio de firewall — em milissegundos, sem intervenção humana.
+
+```bash
+git clone https://github.com/ptkthg/deception-loop.git
+cd deception-loop
+python -m venv venv && .\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python run_app.py          # painel web em http://localhost:8501
+```
+
+> O GIF acima é gerado pela própria automação de testes
+> (`python record_web_demo.py --gif`), dirigindo o navegador de verdade sobre o app
+> real. O vídeo em alta resolução (`.webm`) fica fora do repositório por peso; rode o
+> script para produzi-lo.
 
 ---
 
