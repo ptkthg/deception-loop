@@ -419,4 +419,13 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Este arquivo e um roteiro de terminal, nao um app Streamlit. Se alguem
+    # o apontar como "Main file path" num deploy, rodar assim mostraria uma
+    # pagina em branco (nenhum elemento Streamlit e criado) enquanto a saida
+    # em texto iria so para o log. Nesse caso, delegamos para o painel.
+    import app as _painel
+
+    if _painel.rodando_no_streamlit():
+        _painel.main()
+    else:
+        sys.exit(main())

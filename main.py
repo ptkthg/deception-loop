@@ -400,4 +400,12 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Mesma protecao do demo_recording.py: esta e a CLI, nao o app web. Se for
+    # apontada como arquivo principal de um deploy, entrega o painel em vez de
+    # uma pagina em branco.
+    import app as _painel
+
+    if _painel.rodando_no_streamlit():
+        _painel.main()
+    else:
+        sys.exit(main())

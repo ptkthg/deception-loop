@@ -780,5 +780,22 @@ def main() -> None:
         st.rerun()
 
 
+def rodando_no_streamlit() -> bool:
+    """True quando este processo foi iniciado por ``streamlit run``.
+
+    Serve para os scripts de terminal do projeto (``main.py`` e
+    ``demo_recording.py``) perceberem que foram apontados por engano como
+    arquivo principal de um deploy e delegarem para o painel. Sem isso, eles
+    rodariam como script comum, sem criar nenhum elemento Streamlit — e o
+    resultado na tela seria uma pagina em branco.
+    """
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+        return get_script_run_ctx() is not None
+    except Exception:
+        return False
+
+
 if __name__ == "__main__":
     main()
