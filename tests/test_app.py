@@ -161,8 +161,9 @@ class TestEstadoPainel:
     def _regras(self, ioc: EventIoC) -> GeneratedRules:
         return GeneratedRules(
             ioc=ioc,
-            yara_rule_path=r"C:\rules\yara_abc.yar",
-            firewall_rule_path=r"C:\rules\firewall_block_x.ps1",
+            # GeneratedRules carries paths produced by the current host OS.
+            yara_rule_path=str(Path("rules") / "yara_abc.yar"),
+            firewall_rule_path=str(Path("rules") / "firewall_block_x.ps1"),
         )
 
     def test_registra_evento_traduzido(self, ioc: EventIoC) -> None:
