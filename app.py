@@ -99,11 +99,11 @@ class EstadoPainel:
 
     # -- escrita (thread do watchdog) ----------------------------------
     def registrar(self, regras: GeneratedRules) -> None:
-        agora = time.monotonic()
+        agora = time.perf_counter()
         with self.lock:
             inicio = self._marcador_ataque
             self._marcador_ataque = None
-        resposta = (agora - inicio) if inicio else 0.0
+        resposta = (agora - inicio) if inicio is not None else 0.0
 
         ioc: EventIoC = regras.ioc
         acao = (
@@ -130,7 +130,7 @@ class EstadoPainel:
     def marcar_inicio_do_ataque(self) -> None:
         """Cronometra a resposta a partir do instante em que a isca e tocada."""
         with self.lock:
-            self._marcador_ataque = time.monotonic()
+            self._marcador_ataque = time.perf_counter()
 
     # -- leitura (thread do Streamlit) ---------------------------------
     def listar(self) -> list[EventoPainel]:

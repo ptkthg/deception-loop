@@ -197,6 +197,14 @@ class TestEstadoPainel:
         estado.registrar(self._regras(ioc))
         assert estado.ultimo_tempo_resposta > 0
 
+    def test_cronometro_usa_relogio_preciso_e_aceita_inicio_zero(self, ioc: EventIoC, monkeypatch) -> None:
+        instantes = iter([0.0, 0.125])
+        monkeypatch.setattr(painel.time, "perf_counter", lambda: next(instantes))
+        estado = painel.EstadoPainel()
+        estado.marcar_inicio_do_ataque()
+        estado.registrar(self._regras(ioc))
+        assert estado.ultimo_tempo_resposta == 0.125
+
     def test_sem_marcador_o_tempo_fica_zerado(self, ioc: EventIoC) -> None:
         estado = painel.EstadoPainel()
         estado.registrar(self._regras(ioc))
@@ -893,16 +901,17 @@ class TestInicializador:
         assert ausente not in run_app._padroes_locais(extras)
 
     def test_requirements_de_execucao_sem_ferramenta_de_teste(self) -> None:
-        """O Cloud instala so o requirements.txt: pytest e playwright ali
-        apenas tornariam o build mais lento."""
+        """Vercel instala apenas o motor; painel e CLI continuam instalaveis localmente."""
         req = (PROJECT_ROOT / "requirements.txt").read_text(encoding="utf-8")
         pacotes = [
             ln.strip() for ln in req.splitlines()
             if ln.strip() and not ln.strip().startswith("#")
         ]
-        assert "streamlit" in pacotes and "yara-python" in pacotes
-        assert "pytest" not in pacotes
-        assert "playwright" not in pacotes
+        assert {p.split("==")[0] for p in pacotes} == {"jinja2", "yara-python"}
+        assert all("==" in p for p in pacotes)
+        local = (PROJECT_ROOT / "requirements-local.txt").read_text(encoding="utf-8")
+        assert "-r requirements.txt" in local
+        assert all(p in local.splitlines() for p in ("streamlit", "watchdog", "rich"))
 
         dev = (PROJECT_ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
         assert "pytest" in dev and "playwright" in dev

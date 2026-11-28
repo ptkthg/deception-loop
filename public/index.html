@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="description" content="Do arquivo-isca à defesa: simule um evento, valide uma regra YARA e gere um script de firewall com o Deception Loop.">
+  <title>Deception Loop · Da isca à defesa</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a href="#main-title" class="skip-link">Pular para o conteúdo</a>
+  <header class="topbar">
+    <a href="/" class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5Z"/><path d="m8 12 3 3 5-6"/></svg><span>Deception<span class="accent"> Loop</span></span></a>
+    <span id="engine-status" class="engine-status">Verificando motor YARA…</span>
+    <a href="https://github.com/ptkthg/deception-loop" target="_blank" rel="noreferrer" class="repo-link">Código no GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar">
+      <p class="side-title">Console de demonstração</p>
+      <nav aria-label="Seções do console">
+        <a href="#painel">Visão geral</a>
+        <a href="#gerar-hash">Hash externo</a>
+        <a href="#protecoes">Proteções geradas <span id="nav-count">0</span></a>
+        <a href="#como-funciona">Como funciona</a>
+      </nav>
+      <div class="session-note"><strong>Seu laboratório, isolado.</strong><p>Os eventos e artefatos ficam nesta aba. Nenhum script é executado e nenhum arquivo real é monitorado pela demonstração.</p></div>
+      <a href="https://github.com/ptkthg/deception-loop#instalação" target="_blank" rel="noreferrer" class="local-link">Executar o monitor localmente ↗</a>
+    </aside>
+    <main>
+      <section id="painel" class="overview">
+        <div class="page-intro"><div><h1 id="main-title" tabindex="-1">Da isca à defesa.</h1><p>Veja um evento de engano virar uma detecção validada e um bloqueio pronto para revisão.</p></div><span class="demo-label">Demonstração interativa</span></div>
+        <dl class="metrics">
+          <div><dt>Eventos nesta aba</dt><dd id="event-count">0</dd></div>
+          <div><dt>Geração no servidor</dt><dd id="latency">—</dd></div>
+          <div><dt>Artefatos gerados</dt><dd id="artifact-count">0</dd></div>
+        </dl>
+        <div class="lab-grid">
+          <div class="simulation panel">
+            <h2>Toque a isca. Observe a resposta.</h2>
+            <p>O botão cria um evento com conteúdo fictício. O motor calcula seu SHA-256, compila a regra e testa o que ela detecta.</p>
+            <form id="simulation-form" action="/api" method="post" aria-labelledby="simulation-title">
+              <h3 id="simulation-title" class="form-title">Configurar a simulação</h3>
+              <div class="fields-row">
+                <div class="field"><label for="platform">Script de firewall</label><select name="platform" id="platform"><option value="windows">Windows · netsh</option><option value="linux_iptables">Linux · iptables</option><option value="linux_nft">Linux · nftables</option></select></div>
+                <div class="field"><label for="source-ip">IPv4 de origem simulada</label><input name="source_ip" id="source-ip" type="text" value="192.0.2.10" maxlength="15" required spellcheck="false" autocapitalize="none" aria-describedby="ip-hint"><small id="ip-hint">Endereço de exemplo; não é um IP observado.</small></div>
+              </div>
+              <button class="primary" type="submit">Simular evento e gerar defesas <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7M4 12h12"/></svg></button>
+            </form>
+          </div>
+          <div class="console panel">
+            <div class="console-header"><h2>Registro da execução</h2><span id="run-state">Aguardando evento</span></div>
+            <div class="flow" aria-label="Etapas do processamento"><span>Evento</span><b aria-hidden="true">→</b><span>SHA-256</span><b aria-hidden="true">→</b><span>Defesas</span></div>
+            <p id="console-empty">Execute uma simulação para acompanhar as etapas reais do motor.</p>
+            <ol id="run-log" class="run-log"></ol>
+            <p id="test-result" class="test-result" hidden></p>
+          </div>
+        </div>
+      </section>
+      <div id="feedback" role="status" aria-live="polite" class="feedback"></div>
+      <section id="gerar-hash" class="section hash-section">
+        <div><h2>Já tem o indicador?</h2><p>Transforme um hash de inteligência em uma regra YARA compilada. MD5, SHA-1 e SHA-256 são reconhecidos pelo comprimento.</p><p class="subtle">A compilação valida a sintaxe. Sem o arquivo original, esta operação não testa se há correspondência com uma amostra.</p></div>
+        <form id="hash-form" action="/api" method="post" aria-labelledby="hash-title" class="panel">
+          <h3 id="hash-title">Gerar regra de hash externo</h3>
+          <div class="field"><label for="hash">Hash (obrigatório)</label><textarea id="hash" name="hash" rows="2" required minlength="32" maxlength="64" spellcheck="false" autocapitalize="none" aria-describedby="hash-hint"></textarea><small id="hash-hint">32, 40 ou 64 caracteres hexadecimais.</small></div>
+          <div class="fields-row"><div class="field"><label for="sample-name">Nome da amostra (opcional)</label><input id="sample-name" name="name" maxlength="160" placeholder="amostra.bin"></div><div class="field"><label for="sample-size">Tamanho em bytes (opcional)</label><input id="sample-size" name="size" type="number" min="1" max="1000000000000" step="1" inputmode="numeric"></div></div>
+          <button type="submit" class="secondary">Compilar regra YARA <span aria-hidden="true">↗</span></button>
+        </form>
+      </section>
+      <section id="protecoes" class="section">
+        <div class="section-top"><div><h2>Proteções geradas</h2><p>Inspecione o código e baixe os arquivos para revisão.</p></div><button id="clear-session" type="button" class="quiet" hidden>Limpar sessão</button></div>
+        <p class="notice">Scripts de firewall são apenas gerados. Revise o IP e os comandos antes de executar em um ambiente autorizado.</p>
+        <div id="artifacts" class="artifacts"><p id="artifacts-empty" class="empty">Nenhum artefato nesta aba. Comece pela simulação ou informe um hash externo.</p></div>
+      </section>
+      <section id="como-funciona" class="section explanation">
+        <div><h2>Engano que ensina a defender.</h2><p>Uma isca não guarda valor legítimo. Uma mudança no seu conteúdo fornece um indicador que pode se tornar uma defesa reutilizável.</p></div>
+        <ol><li><strong>Capturar o sinal</strong><p>Na versão local, o watchdog observa criação e modificação de arquivos. Aqui, o evento é simulado por requisição.</p></li><li><strong>Identificar por conteúdo</strong><p>O SHA-256 identifica os bytes da isca, mesmo se o arquivo for renomeado. A regra é compilada pelo YARA.</p></li><li><strong>Produzir a resposta</strong><p>A simulação verifica um caso positivo e um negativo, e entrega a regra e o script de firewall para revisão.</p></li></ol>
+      </section>
+      <footer><span>Deception Loop · Defesa, pesquisa e educação</span><a href="https://github.com/ptkthg/deception-loop" target="_blank" rel="noreferrer">Documentação e versão local ↗</a></footer>
+    </main>
+  </div>
+  <noscript><p class="notice">Ative o JavaScript para executar a demonstração interativa, ou use a versão local no GitHub.</p></noscript>
+</body>
+</html>

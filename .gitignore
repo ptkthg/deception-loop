@@ -48,3 +48,6 @@ honeypot/*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Vercel project linkage (local metadata, not source).
+.vercel/

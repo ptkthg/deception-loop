@@ -3,7 +3,7 @@
 Trechos prontos para copiar no seu site pessoal. Escolha o formato conforme a stack.
 
 > **Links já preenchidos, é só copiar:**
-> App: <https://deception-loop.streamlit.app> · Código: <https://github.com/ptkthg/deception-loop>
+> App: <https://deception-loop.vercel.app> · Código: <https://github.com/ptkthg/deception-loop>
 >
 > ⚠️ Confirme que o app está com visibilidade **pública** no painel do Streamlit Cloud
 > (*Settings → Sharing*). Se estiver privado, o link cai numa tela de login — veja
@@ -51,7 +51,7 @@ ameaça e gera as defesas — assinatura de antivírus e bloqueio de firewall �
 |---|---|---|
 | 19 ms (mediana) | 189 automatizados, 100% aprovados | YARA por hash SHA256 + Firewall |
 
-[**Ver Projeto Online**](https://deception-loop.streamlit.app) · [**Código no GitHub**](https://github.com/ptkthg/deception-loop)
+[**Ver Projeto Online**](https://deception-loop.vercel.app) · [**Código no GitHub**](https://github.com/ptkthg/deception-loop)
 
 ![Demonstração](https://raw.githubusercontent.com/ptkthg/deception-loop/main/media/demo_deception_loop.gif)
 ```
@@ -98,7 +98,7 @@ ameaça e gera as defesas — assinatura de antivírus e bloqueio de firewall �
   </figure>
 
   <nav class="acoes">
-    <a class="btn btn-primario" href="https://deception-loop.streamlit.app"
+    <a class="btn btn-primario" href="https://deception-loop.vercel.app"
        target="_blank" rel="noopener noreferrer">Ver Projeto Online</a>
     <a class="btn btn-secundario" href="https://github.com/ptkthg/deception-loop"
        target="_blank" rel="noopener noreferrer">Código no GitHub</a>
@@ -164,7 +164,7 @@ const PROJETO = {
     { icone: "🛡️", rotulo: "Proteções geradas", valor: "YARA + FW", nota: "por hash SHA256" },
   ],
   demo: "https://raw.githubusercontent.com/ptkthg/deception-loop/main/media/demo_deception_loop.gif",
-  online: "https://deception-loop.streamlit.app",
+  online: "https://deception-loop.vercel.app",
   repo: "https://github.com/ptkthg/deception-loop",
 };
 

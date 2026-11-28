@@ -10,14 +10,14 @@
 > em disco.
 
 <p align="center">
-  <a href="https://deception-loop.streamlit.app"><img alt="App online" src="https://img.shields.io/badge/▶%20Ver%20o%20painel%20online-deception--loop.streamlit.app-FF4B4B?logo=streamlit&logoColor=white"></a>
+  <a href="https://deception-loop.vercel.app"><img alt="App online na Vercel" src="https://img.shields.io/badge/Ver%20o%20painel%20online-deception--loop.vercel.app-06B6D4"></a>
 </p>
 
 <p align="center">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white">
   <img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-1.61-FF4B4B?logo=streamlit&logoColor=white">
   <img alt="YARA" src="https://img.shields.io/badge/YARA-4.5.4-4B275F">
-  <img alt="Testes" src="https://img.shields.io/badge/testes-211%20passando-10B981">
+  <a href="https://github.com/ptkthg/deception-loop/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ptkthg/deception-loop/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Licença" src="https://img.shields.io/badge/uso-defensivo%20%2F%20educacional-06B6D4">
 </p>
 
@@ -30,7 +30,7 @@ script de bloqueio de firewall — em milissegundos, sem intervenção humana.
 git clone https://github.com/ptkthg/deception-loop.git
 cd deception-loop
 python -m venv venv && .\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-local.txt
 python run_app.py          # painel web em http://localhost:8501
 ```
 
@@ -40,6 +40,25 @@ python run_app.py          # painel web em http://localhost:8501
 > script para produzi-lo.
 
 ---
+
+## Demonstração pública na Vercel
+
+**[Abrir o painel](https://deception-loop.vercel.app)** · [Guia de deploy](DEPLOY.md)
+
+O painel público usa o mesmo motor Python e os mesmos templates da versão local.
+Cada simulação cria bytes fictícios, calcula SHA-256, compila a regra YARA e testa
+um caso positivo e um negativo. Também gera regras compiladas para hashes externos
+MD5, SHA-1 e SHA-256 e permite baixar os artefatos. Scripts de firewall nunca são executados.
+
+O monitoramento contínuo de diretórios continua na CLI e no Streamlit **local**.
+A demonstração Vercel processa eventos simulados por requisição, sem monitorar arquivos
+do visitante. Os últimos 20 artefatos ficam na aba e desaparecem ao recarregar.
+O antigo endereço Streamlit entrou em hibernação; a Vercel é o endereço principal.
+
+```bash
+pip install -r requirements.txt
+python -m api.index 8137  # painel web em http://127.0.0.1:8137
+```
 
 ## O conceito: Deception-to-Detection Feedback Loop
 
@@ -193,21 +212,21 @@ source venv/bin/activate
 pip install --upgrade pip
 
 # Apenas para usar a ferramenta:
-pip install -r requirements.txt
+pip install -r requirements-local.txt
 
 # Para desenvolver, testar e gravar as demonstrações:
 pip install -r requirements-dev.txt
 playwright install chromium      # só se for usar record_web_demo.py
 ```
 
-As dependências ficam separadas porque o Streamlit Community Cloud instala apenas o
-`requirements.txt` — carregar `pytest` e `playwright` ali só tornaria o build mais lento,
-sem servir para nada em produção.
+As dependências ficam separadas: a Vercel instala apenas o motor em `requirements.txt`;
+CLI e Streamlit local usam `requirements-local.txt`; pytest e Playwright ficam em
+`requirements-dev.txt`.
 
 **Verifique a instalação:**
 
 ```bash
-pytest                    # deve reportar 211 passed
+pytest                    # suíte completa; um teste de bash pode ser pulado no Windows
 python main.py simulate   # simulação end-to-end, deve reportar SIMULACAO OK
 python run_app.py         # painel web em http://localhost:8501
 ```
@@ -478,7 +497,7 @@ deception-loop/
 │   └── templates/               Jinja2
 │       ├── yara_template.j2     regra YARA
 │       └── firewall_template.j2 netsh / iptables / nftables
-└── tests/                       211 testes + simulação de ataque
+└── tests/                       suíte automatizada + simulação de ataque
 ```
 
 ### `app.py` — painel web

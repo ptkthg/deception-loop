@@ -1,0 +1,5 @@
+# CLI, watchdog e painel Streamlit local (o servidor Vercel usa requirements.txt).
+-r requirements.txt
+watchdog
+rich
+streamlit
